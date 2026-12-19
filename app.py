@@ -1,17 +1,11 @@
 from flask import Flask, render_template, request
-import mysql.connector
+import sqlite3
 
 app = Flask(__name__)
 db="bank.db"
 
 def get_db():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="suresh143",
-        database="bank",
-        port=3306
-    )
+    return sqlite3.connect("bank.db")
 try:
     db = get_db()
     cur = db.cursor()
@@ -42,11 +36,11 @@ def registration():
     try:
         db = get_db()
         cur = db.cursor()
-        cur.execute("SELECT * FROM users WHERE name=%s", (name,))
+        cur.execute("SELECT * FROM users WHERE name= ?", (name,))
         if cur.fetchone():
             db.close()
             return render_template("registration.html", result="Error: User Already Registered! Please Login")
-        cur.execute("INSERT INTO users (name, email, password) VALUES (%s,%s,%s)", (name, email, password))
+        cur.execute("INSERT INTO users (name, email, password) VALUES (?,?,?)", (name, email, password))
         db.commit()
         db.close()
         return render_template("registration.html", result=f"Registration Successful! {name} - Now Login")
@@ -69,7 +63,7 @@ def login():
     try:
         db = get_db()
         cur = db.cursor()
-        cur.execute("SELECT * FROM users WHERE name=%s AND password=%s", (name, password))
+        cur.execute("SELECT * FROM users WHERE name=? AND password=?", (name, password))
         user = cur.fetchone()
         db.close()
         if user:
@@ -86,7 +80,7 @@ def createacc():
     try:
         db = get_db()
         cur = db.cursor()
-        cur.execute("INSERT INTO accounts VALUES (%s,%s,%s)", (request.form["acc_no"], request.form["name"], request.form["balance"]))
+        cur.execute("INSERT INTO accounts VALUES (?,?,?)", (request.form["acc_no"], request.form["name"], request.form["balance"]))
         db.commit()
         db.close()
         return render_template("createacc.html", result="Account Created Successfully!")
@@ -100,11 +94,11 @@ def deposit():
         return render_template("deposit.html", result="")
     db = get_db()
     cur = db.cursor()
-    cur.execute("SELECT balance FROM accounts WHERE acc_no=%s", (request.form["acc_no"],))
+    cur.execute("SELECT balance FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
     row = cur.fetchone()
     if row:
         new_bal = row[0] + float(request.form["amount"])
-        cur.execute("UPDATE accounts SET balance=%s WHERE acc_no=%s", (new_bal, request.form["acc_no"]))
+        cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
         db.commit()
         db.close()
         return render_template("deposit.html", result=f"Amount Deposited Successfully! New Balance: {new_bal}")
@@ -118,12 +112,12 @@ def withdraw():
         return render_template("withdraw.html", result="")
     db = get_db()
     cur = db.cursor()
-    cur.execute("SELECT balance FROM accounts WHERE acc_no=%s", (request.form["acc_no"],))
+    cur.execute("SELECT balance FROM accounts WHERE acc_no= ?", (request.form["acc_no"],))
     row = cur.fetchone()
     if row:
         if row[0] >= float(request.form["amount"]):
             new_bal = row[0] - float(request.form["amount"])
-            cur.execute("UPDATE accounts SET balance=%s WHERE acc_no=%s", (new_bal, request.form["acc_no"]))
+            cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
             db.commit()
             db.close()
             return render_template("withdraw.html", result=f"Amount Withdrawn Successfully! New Balance: {new_bal}")
@@ -144,7 +138,7 @@ def blnsenqry():
     db = get_db()
     cur = db.cursor()
 
-    cur.execute("SELECT * FROM accounts WHERE acc_no=%s", (request.form["acc_no"],))
+    cur.execute("SELECT * FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
     row = cur.fetchone()
     db.close()
 
@@ -153,7 +147,7 @@ def blnsenqry():
     return render_template("blnsenqry.html", result="Error: Account Not Found!", account=None)
 
 
-@app.route("/desplayall", methods=["GET", "POST"])
+@app.route("/displayall", methods=["GET", "POST"])
 def displayall():
     db = get_db()
     cur = db.cursor()
@@ -161,8 +155,8 @@ def displayall():
     rows = cur.fetchall()
     db.close()
     if rows:
-        return render_template("desplayall.html", result="All Accounts Displayed!", accounts=rows)
-    return render_template("desplayall.html", result="No Accounts Found!", accounts=None)
+        return render_template("displayall.html", result="All Accounts Displayed!", accounts=rows)
+    return render_template("displayall.html", result="No Accounts Found!", accounts=None)
 
 if __name__ == "__main__":
     app.run(debug=True, host="127.0.0.1", port=8000)
