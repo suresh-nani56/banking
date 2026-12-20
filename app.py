@@ -87,23 +87,22 @@ def createacc():
     except:
         return render_template("createacc.html", result="Error: Account Number Already Exists!")
 
-
 @app.route("/deposit", methods=["GET", "POST"])
 def deposit():
-    if request.method == "GET":
-        return render_template("deposit.html", result="")
-    con = get_db()
-    cur = con.cursor()
-    cur.execute("SELECT balance FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
-    row = cur.fetchone()
-    if row:
-        new_bal = row[0] + float(request.form["amount"])
-        cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
-        con.commit()
+    if request.method == "POST":
+        con = get_db()
+        cur = con.cursor()
+        cur.execute("SELECT balance FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
+        row = cur.fetchone()
+        if row:
+            new_bal = row[0] + float(request.form["amount"])
+            cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
+            con.commit()
+            con.close()
+            return render_template("deposit.html", result="Amount Deposited Successfully")
         con.close()
-        return render_template("deposit.html", result=f"Amount Deposited Successfully! New Balance: {new_bal}")
-    con.close()
-    return render_template("deposit.html", result="Error: Account Not Found!")
+        return render_template("deposit.html", result="Error: Account Not Found")
+    return render_template("deposit.html")
 
 
 @app.route("/withdraw", methods=["GET", "POST"])
