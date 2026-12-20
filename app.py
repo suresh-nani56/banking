@@ -7,13 +7,13 @@ db="bank.db"
 def get_db():
     return sqlite3.connect("bank.db")
 try:
-    db = get_db()
-    cur = db.cursor()
+    con = get_db()
+    cur = con.cursor()
     cur.execute("CREATE TABLE IF NOT EXISTS accounts (acc_no INT PRIMARY KEY, name VARCHAR(50), balance FLOAT)")
   
     cur.execute("CREATE TABLE users (name VARCHAR(50), email VARCHAR(100) PRIMARY KEY, password VARCHAR(100))")
-    db.commit()
-    db.close()
+    con.commit()
+    con.close()
 except Exception as e:
     print("DB Error:", e)
 
@@ -34,15 +34,15 @@ def registration():
     if password != cpassword:
         return render_template("registration.html", result="Error: Password and Confirm Password do not match!")
     try:
-        db = get_db()
-        cur = db.cursor()
+        con = get_db()
+        cur = con.cursor()
         cur.execute("SELECT * FROM users WHERE name= ?", (name,))
         if cur.fetchone():
-            db.close()
+            con.close()
             return render_template("registration.html", result="Error: User Already Registered! Please Login")
         cur.execute("INSERT INTO users (name, email, password) VALUES (?,?,?)", (name, email, password))
-        db.commit()
-        db.close()
+        con.commit()
+        con.close()
         return render_template("registration.html", result=f"Registration Successful! {name} - Now Login")
     except Exception as e:
         return render_template("registration.html", result=f"Error: {e}")
@@ -61,11 +61,11 @@ def login():
 
 
     try:
-        db = get_db()
-        cur = db.cursor()
+        con = get_db()
+        cur = con.cursor()
         cur.execute("SELECT * FROM users WHERE name=? AND password=?", (name, password))
         user = cur.fetchone()
-        db.close()
+        con.close()
         if user:
             return render_template("login.html", result=f"Login Successful! Welcome {name}", accounts=None)
         else:
@@ -78,11 +78,11 @@ def createacc():
     if request.method == "GET":
         return render_template("createacc.html", result="")
     try:
-        db = get_db()
-        cur = db.cursor()
+        con = get_db()
+        cur = con.cursor()
         cur.execute("INSERT INTO accounts VALUES (?,?,?)", (request.form["acc_no"], request.form["name"], request.form["balance"]))
-        db.commit()
-        db.close()
+        con.commit()
+        con.close()
         return render_template("createacc.html", result="Account Created Successfully!")
     except:
         return render_template("createacc.html", result="Error: Account Number Already Exists!")
@@ -92,17 +92,17 @@ def createacc():
 def deposit():
     if request.method == "GET":
         return render_template("deposit.html", result="")
-    db = get_db()
-    cur = db.cursor()
+    con = get_db()
+    cur = con.cursor()
     cur.execute("SELECT balance FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
     row = cur.fetchone()
     if row:
         new_bal = row[0] + float(request.form["amount"])
         cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
-        db.commit()
-        db.close()
+        con.commit()
+        con.close()
         return render_template("deposit.html", result=f"Amount Deposited Successfully! New Balance: {new_bal}")
-    db.close()
+    con.close()
     return render_template("deposit.html", result="Error: Account Not Found!")
 
 
@@ -110,20 +110,20 @@ def deposit():
 def withdraw():
     if request.method == "GET":
         return render_template("withdraw.html", result="")
-    db = get_db()
-    cur = db.cursor()
+    con = get_db()
+    cur = con.cursor()
     cur.execute("SELECT balance FROM accounts WHERE acc_no= ?", (request.form["acc_no"],))
     row = cur.fetchone()
     if row:
         if row[0] >= float(request.form["amount"]):
             new_bal = row[0] - float(request.form["amount"])
             cur.execute("UPDATE accounts SET balance=? WHERE acc_no=?", (new_bal, request.form["acc_no"]))
-            db.commit()
-            db.close()
+            con.commit()
+            con.close()
             return render_template("withdraw.html", result=f"Amount Withdrawn Successfully! New Balance: {new_bal}")
-        db.close()
+        con.close()
         return render_template("withdraw.html", result="Error: Insufficient Balance!")
-    db.close()
+    con.close()
     return render_template("withdraw.html", result="Error: Account Not Found!")
 
 
@@ -135,12 +135,12 @@ def blnsenqry():
     if request.method == "GET":
         return render_template("blnsenqry.html", result="", account=None)
 
-    db = get_db()
-    cur = db.cursor()
+    con = get_db()
+    cur = con.cursor()
 
     cur.execute("SELECT * FROM accounts WHERE acc_no=?", (request.form["acc_no"],))
     row = cur.fetchone()
-    db.close()
+    con.close()
 
     if row:
         return render_template("blnsenqry.html", result="Account Found!", account=row)
@@ -149,11 +149,11 @@ def blnsenqry():
 
 @app.route("/displayall", methods=["GET", "POST"])
 def displayall():
-    db = get_db()
-    cur = db.cursor()
+    con = get_db()
+    cur = con.cursor()
     cur.execute("SELECT * FROM accounts")
     rows = cur.fetchall()
-    db.close()
+    con.close()
     if rows:
         return render_template("displayall.html", result="All Accounts Displayed!", accounts=rows)
     return render_template("displayall.html", result="No Accounts Found!", accounts=None)
